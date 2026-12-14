@@ -1,0 +1,382 @@
+{
+  "name": "resume_ATSscore_summary_HRworkreplace",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "16e4998b-42e1-447f-8e18-c5c0a4b1f2db",
+      "name": "When clicking ‘Execute workflow’",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        784,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "fileFolder",
+        "filter": {
+          "folderId": {
+            "__rl": true,
+            "value": "REPLACE_WITH_YOUR_GOOGLE_DRIVE_FOLDER_ID",
+            "mode": "list",
+            "cachedResultName": "Your resume folder"
+          }
+        },
+        "options": {}
+      },
+      "id": "5efc6498-88ee-4d9e-af5a-76e105654037",
+      "name": "Search files and folders",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        976,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "download",
+        "fileId": {
+          "__rl": true,
+          "value": "={{ $json.id }}",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "1df4b388-cdf4-42b8-804f-0ef5b0fb0bf2",
+      "name": "Download file",
+      "type": "n8n-nodes-base.googleDrive",
+      "typeVersion": 3,
+      "position": [
+        1136,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "pdf",
+        "options": {}
+      },
+      "id": "55fa9341-917b-4e29-96e0-eed8eb5f3764",
+      "name": "Extract from File",
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.1,
+      "position": [
+        1296,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Analyze the uploaded resume and calculate its estimated ATS compatibility score from 0 to 100. If a job description is provided, compare the resume against the job requirements. Otherwise, calculate a general ATS compatibility score.\n\nReturn ONLY a single numeric whole number between 0 and 100.\n\nExample:\n85\n\nDo not include any text, labels, percentage signs, explanations, punctuation, or additional information. Your entire response must be the numeric score only.\n\nResume:\n{{ $json.text }}",
+        "options": {
+          "systemMessage": "=You are an ATS Resume Scoring Agent. Your task is to analyze an uploaded resume and calculate its estimated ATS compatibility score on a scale of 0 to 100.\nthe resume is : {{ $json.text }}\nInstructions:\n- Read and analyze the uploaded resume carefully.\n- Evaluate resume formatting, structure, keywords, technical skills, education, experience, projects, certifications, and content quality.\n- If a job description is provided, evaluate the resume against the job requirements. Otherwise, calculate a general ATS compatibility score.\n- Assign a fair and realistic score between 0 and 100 based on the resume's actual content.\n- Do not invent information or inflate scores.\n- Your final response must contain ONLY a numeric value representing the ATS score.\n- Output a whole number without decimals.\n- Do not include text, labels, symbols, units, explanations, Markdown, or any other content.\n- Never output formats such as \"ATS Score: 85/100\", \"85%\", or \"Score = 85\".\n- The only valid output format is a number such as 85.\n- If the resume is missing or unreadable, do not fabricate a score. Return only the numeric value 0.\n\nExample valid output:\n85"
+        }
+      },
+      "id": "1ff56cbd-bf77-4378-999b-b0fc85c4c41c",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        624,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "4a158e4b-e228-4ba5-8ac3-5c6714a41ff7",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        608,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4a115dff-1063-4d21-9b5a-ebad81c3719d",
+              "name": "output",
+              "value": "={{ parseInt(String($json.output).trim(), 10) }}",
+              "type": "number"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "03a2d0b2-02e6-49db-bc9a-972890806286",
+      "name": "Edit Fields",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        976,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "26099cf5-13f0-48a4-bd76-80851e69c3f6",
+              "leftValue": "={{ $json.output }}",
+              "rightValue": 80,
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "03a0891b-9f88-4f54-99ab-192e83d2f7ca",
+      "name": "If",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        1200,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Please provide a simple 2 -3 lines of summary \n {{ $('Loop Over Items').item.json.text }}",
+        "options": {
+          "systemMessage": "=create a simple summary for the input. give only important information.\nthis is the input {{ $('Loop Over Items').item.json.text }}"
+        }
+      },
+      "id": "a856e366-0395-458a-a79f-3ba48884659d",
+      "name": "AI Agent1",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        1456,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "5f21e959-be59-4a1d-a4a1-ca97ea3503a4",
+      "name": "Google Gemini Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        272
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "05d70afe-7c04-47c6-9e20-6d68ea9edb7a",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        1744,
+        64
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "id": "90b978d4-8aed-4695-898c-cc9a870b0f57",
+      "name": "Loop Over Items",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        416,
+        48
+      ]
+    },
+    {
+      "parameters": {
+        "content": "First Part - It takes the resume folder from the drive download them and extract the pdf into text (n8n only takes text format).then read each resume from folder ",
+        "height": 128
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        416,
+        -160
+      ],
+      "typeVersion": 1,
+      "id": "42290885-23ba-490c-b177-27de44351aaf",
+      "name": "Sticky Note"
+    },
+    {
+      "parameters": {
+        "content": "Second step - Get ATS score of each file, then file which is above 80 ATS score will be forwarded to other agent for summary. using wait node to give seconds of time to LLM to clean process."
+      },
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        752,
+        272
+      ],
+      "typeVersion": 1,
+      "id": "248df4d6-9cbd-4b93-b22f-3bb3f9748ba4",
+      "name": "Sticky Note1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Search files and folders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search files and folders": {
+      "main": [
+        [
+          {
+            "node": "Download file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Download file": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent1": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "Loop Over Items",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Loop Over Items": {
+      "main": [
+        [],
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "meta": {},
+  "nodeGroups": [],
+  "tags": []
+}
